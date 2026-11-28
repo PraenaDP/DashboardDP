@@ -21,6 +21,14 @@
 - Expanded product overview, menus, installation instructions, and compatibility guidance.
 - Removed the Firefox-specific declaration from the Chromium manifest. Firefox is not supported by this distribution.
 
+## 1.11.0 — Ideas, projects, and calendar
+
+- Introduced the Ideas Inbox and Kanban projects with saved resources.
+- Separated local tasks from calendar events and added day, week, month, and year calendar views.
+- Added full backup and restoration of customization, multi-select, and help improvements.
+
+See the [1.11.0 release notes](https://github.com/PraenaDP/DashboardDP/releases/tag/v1.11.0).
+
 ## 1.10.48 — Local audit and security fixes
 
 - Restoring backups disables native write-back and detaches identifiers from the source browser profile. Re-select the sync folder before enabling write-back.

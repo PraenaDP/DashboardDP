@@ -1,6 +1,6 @@
 # DashboardDP User Guide
 
-This guide is also available inside DashboardDP under Settings → Help. Its chapters and procedures match the [Spanish guide](GUIA_DE_USO.md). Translations are stored with the extension; no translation service or API is used.
+This guide is also available inside DashboardDP under Settings → Help. The extension includes built-in help in English and Spanish. Translations are stored with the extension; no translation service or API is used.
 
 ## 1. Find and open your bookmarks
 

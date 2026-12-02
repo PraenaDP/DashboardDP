@@ -5523,6 +5523,7 @@ function openCardMenu(bookmarkId, anchor = document.activeElement) {
 
   const actions = [
     { label: 'Editar', icon: ICONS.edit, fn: () => { closeModal(); openBookmarkForm(bookmark.id); } },
+    { label: 'Actualizar estado', icon: ICONS.reset, fn: () => refreshBookmarkAuditFromMenu(bookmarkId) },
     { label: 'Duplicar', icon: ICONS.duplicate, fn: () => { closeModal(); duplicateBookmark(bookmarkId); } },
     { label: bookmark.pinned ? 'Desfijar' : 'Fijar', icon: ICONS.starOutline, fn: () => { closeModal(); togglePin(bookmarkId); } },
     { label: 'Añadir a proyecto', icon: ICONS.folder, fn: () => { closeModal(); openAddBookmarkToProject(bookmarkId); } }
@@ -7477,6 +7478,33 @@ function persistBookmarkAuditResults(results, { render = true } = {}) {
   });
   saveData();
   if(render)renderCurrentView();
+}
+
+const bookmarkMenuAuditPending = new Set();
+async function refreshBookmarkAuditFromMenu(id) {
+  const bookmark = getBookmark(id);
+  if (!bookmark || bookmarkMenuAuditPending.has(id)) return;
+  const snapshot = { ...bookmark };
+  bookmarkMenuAuditPending.add(id);
+  try {
+    let url;
+    try { url = new URL(snapshot.url); } catch {}
+    const needsNetwork = url && ['http:', 'https:'].includes(url.protocol) &&
+      !url.username && !url.password && !isPrivateAuditHost(url.hostname);
+    if (needsNetwork && !await requestBookmarkAuditPermission()) {
+      toast(localizeUiString('Sin permiso para consultar las webs no se puede iniciar la auditoría'), 'error');
+      return;
+    }
+    if (getBookmark(id)?.url !== snapshot.url) return;
+    const checkedAt = Date.now();
+    const result = await auditOneBookmark(snapshot);
+    const current = getBookmark(id);
+    if (!current || current.url !== snapshot.url || Number(current.auditCheckedAt || 0) > checkedAt) return;
+    persistBookmarkAuditResults([{ ...result, checkedAt }]);
+    toast(localizeUiString(BOOKMARK_AUDIT_LABELS[result.status]));
+  } finally {
+    bookmarkMenuAuditPending.delete(id);
+  }
 }
 
 function savedBookmarkAuditResults(){

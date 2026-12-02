@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.11.6 - December 2, 2026
+
+- Restored drag and drop on the Dashboard home page. Drop a pinned bookmark onto a group to move it there, or onto a workspace to add it without removing it from its group. Works in Icons, List, and Cards, including when sorted by name.
+
 ## 1.11.5 — November 25, 2026
 
 - Public catalog of 1,309 unique tools with English and Spanish metadata, including 129 PhET references with CC BY-NC 4.0 attribution. Maps use world views rather than personal locations.

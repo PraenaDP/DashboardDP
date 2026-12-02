@@ -1,12 +1,12 @@
 {
-  "version": "1.11.5",
+  "version": "1.11.6",
   "catalogWidgets": 1309,
   "catalogSha256": "906645a712b2e65178d211c95519a6ec20619b96bbf888e2e738ec8dc77d14a1",
   "files": [
     {
       "path": "manifest.json",
       "bytes": 1471,
-      "sha256": "d227f08244e7d1e4cc8c2707afeb3baad1af0a0c6cdacaa7c01bff533cebed17"
+      "sha256": "a5b9fc075f6aa9b2d024a20f7b8a8bf5df1a8b5332f67077dc44ecac5b182487"
     },
     {
       "path": "background.js",
@@ -25,8 +25,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 7587,
-      "sha256": "846386f2f9431096427da472c5700aeee3cf17b882f8ebef1b8d1317c17eb09c"
+      "bytes": 6852,
+      "sha256": "7077e4bcae088355d6e38c22c14a2e0ac92b0f88e3d06d50e9868a919ea6ee2c"
     },
     {
       "path": "LICENSE.md",
@@ -35,63 +35,63 @@
     },
     {
       "path": "NOTICE.md",
-      "bytes": 652,
-      "sha256": "0ccc7eec75856a4577e1c123d882d269d0190928c739f6955fbc7aefd1ac3a8e"
+      "bytes": 578,
+      "sha256": "3637842c03438ded963e7f738cfc100753d7210eaa18664ba80d73b352b1be52"
     },
     {
       "path": "THIRD-PARTY-NOTICES.md",
-      "bytes": 3102,
-      "sha256": "3f6beda9a1ee953f365bb5008a2c39959ac3341c0239f9d54daf1c07349cb8d2"
+      "bytes": 2899,
+      "sha256": "c49f46468ab47cc21bebd06717d350e735d183b0880a884ee5e5cfab4c96d515"
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 3908,
-      "sha256": "50ba182595e0e3f283c8c088eea6ae6698690aae23f47c3d34676148e752693a"
+      "bytes": 4033,
+      "sha256": "829715781e91e942b34b41e38955a05702bff7dc7a39d2a14e9b1d4c71d65556"
     },
     {
       "path": "PRIVACIDAD.md",
-      "bytes": 4784,
-      "sha256": "c6107f0038ba1f32cde9025832eba5732c7e992f74d19fb5597047c6dc73939f"
+      "bytes": 1954,
+      "sha256": "b6e7d04303651c45b9e24bc111b83b55dcfd99267942b5cfc433895f93cf3240"
     },
     {
       "path": "SECURITY.md",
-      "bytes": 2520,
-      "sha256": "1dc5a0565253850abfa86ede43013cf583a3915f9572e62bd81dc3348d11190e"
+      "bytes": 1824,
+      "sha256": "8c960b05d5342a2654165a76a429d83683083c78b9386133041476c7a946d4cc"
     },
     {
       "path": "SUPPORT.md",
-      "bytes": 1861,
-      "sha256": "8c144246f40b3cbe70b4e2aedb11e33c427b5cbbade5f0740b3dfdf36bf4de54"
+      "bytes": 690,
+      "sha256": "53f8b3e0c7ae5885f5c68517ce5fd7b8eb33fbce1d8b00e0ae3ef08c31e77507"
     },
     {
       "path": "INTEGRACIONES_CALENDARIO.md",
-      "bytes": 7464,
-      "sha256": "7cb2e5728126fd4e8be3d366abdafc8a3d76e4c78a6a670dd91e2f72c5a4de53"
+      "bytes": 3328,
+      "sha256": "2c229eda1e5e6ca507a471f3eb116fed5982ab24614359dd58d51f048ed13b74"
     },
     {
       "path": "ESPECIFICACION.md",
-      "bytes": 31729,
-      "sha256": "4872c2127ff0c03fa2696c5e59df379a056d8d8cd20ecfd2314e369572ab61fa"
+      "bytes": 7095,
+      "sha256": "8b5af944efb7c8c8ab6b969b60c30c26b7e02331c1cf33cdd4cc11ad485b57d6"
     },
     {
       "path": "CONTRIBUTING.md",
-      "bytes": 1293,
-      "sha256": "c27b02b4ee9b8a058e2ad02376a7040b5e00c6aae42cb9ebc44f899c4bdedb79"
+      "bytes": 908,
+      "sha256": "a6ae5fb04b112d2d5d268fb415dff1750728a0a7cb8e4aee97df6b62eb50e840"
     },
     {
       "path": "docs/MANUAL_INSTALACION.md",
-      "bytes": 3042,
-      "sha256": "f9c4e2c2d1ae23b04f382f6635b184671bdc64f84a869e36b2edfb3006aefcfe"
+      "bytes": 2511,
+      "sha256": "67355b9dc5ce762f88e6cd1725a0c7fda91a034558f59a371857103b4afb2895"
     },
     {
       "path": "docs/GUIA_DE_USO.md",
-      "bytes": 55574,
-      "sha256": "8937dd3a566975c021cbbe19641a53e57629d02686737edd1ee7bd7c5b5edf28"
+      "bytes": 187,
+      "sha256": "6d7dcd5f0c6e0fcba66eae8550d305c061529a2ff60520cdedf3df19fb668989"
     },
     {
       "path": "docs/USER_GUIDE.md",
-      "bytes": 55316,
-      "sha256": "c8a73b6f0dc130d597629d0ae8cb0a2b39a5385ca491a32faebf0da0f9a445c7"
+      "bytes": 55306,
+      "sha256": "52d80ddf7b0ca4fff6670a072f20563acacef955a0407ad4c3c07430d572b3e6"
     },
     {
       "path": "dashboard/js/bookmarks_data.js",
@@ -245,23 +245,23 @@
     },
     {
       "path": "docs/VALIDACION_1.11.5.md",
-      "bytes": 3538,
-      "sha256": "b6cd3d581389534c73f45bced9d42841cdd7580c92c553739dea9d67982f02c9"
+      "bytes": 2373,
+      "sha256": "d4dad737f84ab549038b32f39f4c63a2fefbafcded1daf737e5e86cacb0211e8"
     },
     {
       "path": "docs/GUIA_USO_ACTUAL.md",
-      "bytes": 453,
-      "sha256": "ef4f2cad2039467fba559da97ed803f7174ce472373b685c03ce04e5c8eb9730"
+      "bytes": 359,
+      "sha256": "31fddf69bcaa063f8d41bc115932a3ede3a2467922acd27d5daa581a518172c4"
     },
     {
       "path": "docs/TEMAS_Y_APARIENCIA.md",
-      "bytes": 684,
-      "sha256": "1b38de26742d3160a68a58f0efd9c3480b66c657ad2c7ce6f74c4ddc9292d68b"
+      "bytes": 619,
+      "sha256": "197849bf6456ad18f30cb91a55bc7ff10ec4d283b0a8aed468cb34bb783c797e"
     },
     {
       "path": "dashboard/app.js",
-      "bytes": 618779,
-      "sha256": "172f1db316affeba4efd905d8a3b3b8d2152fd5d705df941c2e64091a6420870"
+      "bytes": 621520,
+      "sha256": "a2575536df82016733cfbb562a49066879701038d89409746899955212e864b0"
     },
     {
       "path": "dashboard/calculations-import.js",
@@ -335,8 +335,8 @@
     },
     {
       "path": "dashboard/styles.css",
-      "bytes": 189702,
-      "sha256": "d02a979636c4680fdab9e26264260a885eeef437301736f0a57ee904052c6500"
+      "bytes": 189731,
+      "sha256": "b86e79e7f8b760f006a8e489d26dab147743d7e0d9daf2eb64aea8fb3c999912"
     },
     {
       "path": "dashboard/table-sort.js",

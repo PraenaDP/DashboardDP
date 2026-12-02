@@ -12,7 +12,7 @@ Runs locally on desktop Brave, Chrome, and Edge. No DashboardDP account required
 
 ## Get started
 
-1. Download `DashboardDP-1.11.5.zip` from the [latest release](https://github.com/PraenaDP/DashboardDP/releases/latest) and extract it to a permanent folder.
+1. Download `DashboardDP-1.11.6.zip` from the [latest release](https://github.com/PraenaDP/DashboardDP/releases/latest) and extract it to a permanent folder.
 2. Open `brave://extensions`, `chrome://extensions`, or `edge://extensions`.
 3. Turn on **Developer mode**, select **Load unpacked**, and choose the folder containing `manifest.json`.
 4. Open a new tab and choose whether to import your browser bookmarks.

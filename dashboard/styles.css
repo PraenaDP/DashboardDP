@@ -1035,7 +1035,8 @@ body.sidebar-resizing .sidebar { transition: none; }
 .quick-cards-group.drop-after,
 .quick-cards-grid > .drop-after { box-shadow: 0 4px 0 var(--primary); }
 
-.quick-area .drop-inside {
+.quick-area .drop-inside,
+.workspace-card.drop-inside {
   outline: 2px dashed var(--primary);
   outline-offset: 3px;
   background: color-mix(in srgb, var(--primary) 10%, transparent);

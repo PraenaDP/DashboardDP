@@ -4251,13 +4251,47 @@ function quickOrderIntent(element, event, canContainBookmark) {
   return position > 0.5 ? 'after' : 'before';
 }
 
+const PINNED_BOOKMARK_DRAG = 'application/x-dashboard-pinned-bookmark';
+const QUICK_ORDER_BOOKMARK_DRAG = 'application/x-dashboard-quick-order-bookmark';
+const SIDEBAR_BOOKMARK_DRAG = 'application/x-dashboard-sidebar-bookmark';
+
+function enableBookmarkCollectionDrop(element, types, dropEffect, assign) {
+  const dragType = event => types.find(type => Array.from(event.dataTransfer?.types || []).includes(type));
+  element.addEventListener('dragover', event => {
+    const type = dragType(event);
+    if (!type) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    event.dataTransfer.dropEffect = type === SIDEBAR_BOOKMARK_DRAG ? 'copy' : dropEffect;
+    element.classList.add('drop-inside');
+  }, true);
+  element.addEventListener('dragleave', event => {
+    if (!(event.relatedTarget instanceof Node) || !element.contains(event.relatedTarget)) element.classList.remove('drop-inside');
+  });
+  element.addEventListener('drop', event => {
+    const type = dragType(event);
+    if (!type) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    element.classList.remove('drop-inside');
+    const id = event.dataTransfer.getData(type);
+    if (!getBookmark(id)) return;
+    state.draggingId = null;
+    state.draggingQuickKey = null;
+    clearQuickOrderDropState();
+    hideDropOverlay();
+    assign(id);
+  }, true);
+}
+
 function enableQuickTopLevelOrdering(element, entry, groupId = null) {
   if (groupId) {
-    const sidebarDrag=event=>Array.from(event.dataTransfer?.types||[]).includes('application/x-dashboard-sidebar-bookmark');
-    element.addEventListener('dragover',event=>{if(!sidebarDrag(event))return;event.preventDefault();event.stopPropagation();event.dataTransfer.dropEffect='copy';element.classList.add('drop-inside');},true);
-    element.addEventListener('drop',event=>{if(!sidebarDrag(event))return;event.preventDefault();event.stopImmediatePropagation();element.classList.remove('drop-inside');const id=event.dataTransfer.getData('application/x-dashboard-sidebar-bookmark');state.draggingId=null;hideDropOverlay();if(getBookmark(id))assignToQuickGroup(groupId,id);},true);
+    enableBookmarkCollectionDrop(element, [SIDEBAR_BOOKMARK_DRAG, PINNED_BOOKMARK_DRAG], 'move', id => assignToQuickGroup(groupId, id));
   }
-  if ((state.data.settings.quickSortMode || 'custom') !== 'custom') return;
+  if ((state.data.settings.quickSortMode || 'custom') !== 'custom') {
+    if (entry.type === 'bookmark') setQuickDrag(element, entry.item);
+    return;
+  }
   element.draggable = true;
   element.classList.add('order-draggable');
   element.dataset.quickOrderKey = entry.key;
@@ -4267,14 +4301,18 @@ function enableQuickTopLevelOrdering(element, entry, groupId = null) {
     state.draggingQuickKey = entry.key;
     state.draggingId = entry.type === 'bookmark' ? entry.id : null;
     element.classList.add('dragging');
-    event.dataTransfer.effectAllowed = 'move';
-    try { event.dataTransfer.setData('application/x-dashboard-quick-order', entry.key); } catch {}
+    event.dataTransfer.effectAllowed = entry.type === 'bookmark' ? 'copyMove' : 'move';
+    try {
+      event.dataTransfer.setData('application/x-dashboard-quick-order', entry.key);
+      if (entry.type === 'bookmark') event.dataTransfer.setData(QUICK_ORDER_BOOKMARK_DRAG, entry.id);
+    } catch {}
   });
   element.addEventListener('dragover', (event) => {
     const dragSource = event.target instanceof Element ? event.target.closest('[draggable="true"]') : null;
     if (dragSource && dragSource !== element) return;
     if (!state.draggingQuickKey || state.draggingQuickKey === entry.key) return;
     event.preventDefault();
+    event.dataTransfer.dropEffect = 'move';
     clearQuickOrderDropState();
     const intent = quickOrderIntent(element, event, !!groupId);
     element.classList.add(intent === 'inside' ? 'drop-inside' : intent === 'after' ? 'drop-after' : 'drop-before');
@@ -4704,6 +4742,12 @@ function reorderWorkspace(fromId, targetId, after) {
 }
 
 function enableWorkspaceOrdering(card, workspace) {
+  enableBookmarkCollectionDrop(card, [PINNED_BOOKMARK_DRAG, SIDEBAR_BOOKMARK_DRAG, QUICK_ORDER_BOOKMARK_DRAG], 'copy', id => {
+    if (workspace.bookmarkIds.includes(id)) return;
+    workspace.bookmarkIds.push(id);
+    saveData();
+    renderWorkspaces();
+  });
   if ((state.data.settings.workspaceSortMode || 'custom') !== 'custom') return;
   card.draggable = true;
   card.classList.add('order-draggable');
@@ -4822,13 +4866,16 @@ function getQuickSections(pinned) {
 }
 
 function setQuickDrag(item, bookmark) {
-  if (!state.editMode && !(state.currentView === 'home' && state.quickViewMode === 'icon')) return;
+  if (!state.editMode && state.currentView !== 'home') return;
   item.draggable = 'true';
   item.addEventListener('dragstart', (e) => {
     state.draggingId = bookmark.id;
     item.classList.add('dragging');
-    e.dataTransfer.effectAllowed = 'move';
-    try { e.dataTransfer.setData('text/plain', bookmark.id); } catch {}
+    e.dataTransfer.effectAllowed = 'copyMove';
+    try {
+      e.dataTransfer.setData('text/plain', bookmark.id);
+      e.dataTransfer.setData(PINNED_BOOKMARK_DRAG, bookmark.id);
+    } catch {}
   });
   item.addEventListener('dragend', () => {
     item.classList.remove('dragging');
@@ -5076,7 +5123,11 @@ function renderQuickCards(area, entries, byGroup) {
     header.append(el('span', { class: 'quick-group-dot' }), el('span', { class: 'quick-cards-group-name', text: g.name }),collectionActionsButton(g));
 
     const grid = el('div', { class: 'quick-cards-grid' });
-    members.forEach((b) => grid.appendChild(renderCard(b, { categoryColor: false })));
+    members.forEach((b) => {
+      const card = renderCard(b, { categoryColor: false });
+      setQuickDrag(card, b);
+      grid.appendChild(card);
+    });
     section.append(header, grid);
     enableQuickTopLevelOrdering(section, entry, g.id);
     area.appendChild(section);

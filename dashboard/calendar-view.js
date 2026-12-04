@@ -42,6 +42,7 @@ function renderSystemSidebar(){
     const button=el('button',{class:'cal-day'+(isToday?' today':'')+(count?' has-tasks':'')+(names.length?' has-holiday':''),text:String(day),'aria-label':[label,...details].join(' · '),onclick:()=>{if(details.length)hideTooltip();openCalendarManager('day',date);}});
     if(isToday)button.setAttribute('aria-current','date');
     if(details.length){
+      button.dataset.calendarTooltip='true';
       const show=()=>{
         const rect=button.getBoundingClientRect();
         els.tooltip.replaceChildren(el('strong',{text:label}),el('span',{class:'calendar-day-tooltip',text:details.join('\n')}));
@@ -49,6 +50,9 @@ function renderSystemSidebar(){
         positionTooltip(rect.left+rect.width/2,rect.bottom);
       };
       button.addEventListener('mouseenter',show);
+      button.addEventListener('pointermove',()=>{
+        if(!els.tooltip.classList.contains('visible')||!els.tooltip.querySelector('.calendar-day-tooltip'))show();
+      });
       button.addEventListener('mouseleave',hideTooltip);
       button.addEventListener('focus',show);
       button.addEventListener('blur',hideTooltip);

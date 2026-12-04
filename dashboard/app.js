@@ -9307,6 +9307,8 @@ function bindEvents() {
   // Así funciona igual en Inicio, Fijados, grupos desplegados, categorías,
   // Recientes, Más usados y resultados de búsqueda.
   document.addEventListener('pointermove', (e) => {
+    // Los días marcados gestionan su propia leyenda en el mismo tooltip.
+    if (e.target instanceof Element && e.target.closest('.cal-day[data-calendar-tooltip]')) return;
     const item = tooltipIconFromEventTarget(e.target);
     if (item) showIconTooltip(item, e.clientX, e.clientY);
     else hideTooltip();

@@ -36,6 +36,7 @@ const APP = {
       panelCollapsed: false,
       panelWidth: 300,
       panelExpanded: false,
+      defaultPanelWidgets: {},
       panelMode: 'default',
       panelCustomLayout: 'stack',
       panelCustomLayouts: { sidebar: 'stack', expanded: 'grid' },
@@ -2162,12 +2163,27 @@ function preserveNewerAuditResults(current, stored) {
   });
 }
 
-function saveData({ replaceAudit = false } = {}) {
+function saveData({ replaceAudit = false, panelWidget, calendarSettings = [] } = {}) {
   try {
     // Otra pestaña puede haber completado una auditoría después de cargar ésta.
     // Restaurar/restablecer deben poder reemplazar explícitamente el estado.
     if (!replaceAudit) {
-      try { preserveNewerAuditResults(state.data, JSON.parse(localStorage.getItem(APP.storageKey) || 'null')); } catch {}
+      try {
+        const latest = JSON.parse(localStorage.getItem(APP.storageKey) || 'null');
+        preserveNewerAuditResults(state.data, latest);
+        const stored = latest?.settings;
+        if (stored) {
+          const settings = state.data.settings;
+          const widgets = {};
+          for (const id of ['player', 'weather', 'calendar']) {
+            widgets[id] = (panelWidget === id ? settings.defaultPanelWidgets : stored.defaultPanelWidgets)?.[id] === true;
+          }
+          settings.defaultPanelWidgets = widgets;
+          for (const key of ['calendarSystem', 'holidayCountry', 'holidayRegion', 'holidayCache']) {
+            if (!calendarSettings.includes(key) && Object.hasOwn(stored, key)) settings[key] = stored[key];
+          }
+        }
+      } catch {}
     }
     localStorage.setItem(APP.storageKey, JSON.stringify(state.data));
   } catch (error) {
@@ -3368,6 +3384,7 @@ async function restoreFullBackup(backup) {
   personalCalendarConnections = restoredCalendarConnections(backup.calendarConnections);
   try { await savePersonalCalendarConnections(); } catch {}
   saveData({ replaceAudit: true });
+  initWidgetToggles(false);
   applySkin(state.data.settings.skin || 'default');
   applyTheme(state.data.settings.theme || 'dark');
   applyWallpaper();
@@ -3417,7 +3434,8 @@ async function resetData() {
   state.activeCategoryId = null;
   taskIds.forEach((id) => syncTaskReminder({ id, status: 'done' }));
   await clearPersonalCalendarConnections();
-  saveData();
+  saveData({ replaceAudit: true });
+  initWidgetToggles(false);
   applyWallpaper();
   renderAll();
   toast('Dashboard restablecido y datos locales eliminados', 'info');
@@ -11524,25 +11542,30 @@ function fallbackCopy(text, done) {
   document.body.removeChild(ta);
 }
 
-function initWidgetToggles() {
+function initWidgetToggles(bind = true) {
   const widgets = [
-    { btn: els.widgetPlayerBtn, panel: els.widgetPlayer },
-    { btn: els.widgetWeatherBtn, panel: els.widgetWeather },
-    { btn: els.widgetCalendarBtn, panel: els.widgetCalendar }
+    { id: 'player', btn: els.widgetPlayerBtn, panel: els.widgetPlayer },
+    { id: 'weather', btn: els.widgetWeatherBtn, panel: els.widgetWeather },
+    { id: 'calendar', btn: els.widgetCalendarBtn, panel: els.widgetCalendar }
   ];
-  widgets.forEach(({ btn, panel }) => {
-    btn.addEventListener('click', () => {
-      const open = !panel.classList.contains('hidden');
-      btn.classList.toggle('active', !open);
-      btn.setAttribute('aria-expanded', String(!open));
-      panel.classList.toggle('hidden', open);
-      if (panel === els.widgetCalendar) setPanelCalendarWidgetOpen(!open);
-      if (!open) {
-        if (panel === els.widgetWeather) loadWeather();
-        if (panel === els.widgetCalendar) {
-          renderCalendar();
-        }
+  widgets.forEach(({ id, btn, panel }) => {
+    const show = (open) => {
+      btn.classList.toggle('active', open);
+      btn.setAttribute('aria-expanded', String(open));
+      panel.classList.toggle('hidden', !open);
+      if (id === 'calendar') {
+        setPanelCalendarWidgetOpen(open);
+        if (open) renderCalendar();
       }
+      if (open && id === 'weather') loadWeather();
+    };
+    show(state.data.settings.defaultPanelWidgets?.[id] === true);
+    if (!bind) return;
+    btn.addEventListener('click', () => {
+      const open = panel.classList.contains('hidden');
+      state.data.settings.defaultPanelWidgets = { ...state.data.settings.defaultPanelWidgets, [id]: open };
+      saveData({ panelWidget: id });
+      show(open);
     });
   });
 }

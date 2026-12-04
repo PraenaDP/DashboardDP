@@ -3,6 +3,7 @@ let eventViewDate = new Date();
 let eventViewMode = 'month';
 const CALENDAR_SYSTEMS=[['gregory','Gregoriano'],['chinese','Chino'],['hebrew','Hebreo'],['islamic-civil','Islámico civil'],['persian','Persa'],['buddhist','Budista']];
 const calendarYearCache=new Map();
+const sidebarHolidayRequests=new Set();
 let sidebarCalendarDate=null;
 function calendarSystem(){return CALENDAR_SYSTEMS.some(([id])=>id===state.data.settings.calendarSystem)?state.data.settings.calendarSystem:'gregory';}
 function calendarFormat(date,options={year:'numeric',month:'long',day:'numeric'}){return new Intl.DateTimeFormat(getLocale(),{...options,calendar:calendarSystem()}).format(date);}
@@ -19,13 +20,38 @@ function calendarYearModel(date){
 function calendarMonthFor(date){return calendarYearModel(date).months.find(month=>month.days.some(day=>day.date.toDateString()===date.toDateString()));}
 function shiftCalendarDate(date,amount,unit){const model=calendarYearModel(date),month=calendarMonthFor(date);return unit==='year'?calendarDayAfter(amount>0?model.end:model.start,amount>0?1:-1):calendarDayAfter(amount>0?month.days[month.days.length-1].date:month.start,amount>0?1:-1);}
 function renderSystemSidebar(){
-  if(!sidebarCalendarDate)sidebarCalendarDate=new Date();
-  const month=calendarMonthFor(sidebarCalendarDate);els.calTitle.textContent=month.label;els.calGrid.replaceChildren();
+  const today=new Date(), visibleDate=sidebarCalendarDate||today;
+  const month=calendarMonthFor(visibleDate);els.calTitle.textContent=month.label;els.calGrid.replaceChildren();
   for(let i=0;i<7;i++)els.calGrid.append(el('div',{class:'cal-dow',text:new Date(2024,0,1+i).toLocaleDateString(getLocale(),{weekday:'short'}).slice(0,2)}));
   for(let i=0;i<(month.start.getDay()+6)%7;i++)els.calGrid.append(el('span'));
   const counts=new Map();calendarEventsOnly().forEach(event=>{const key=taskDateKey(event.dueAt);counts.set(key,(counts.get(key)||0)+1);});
-  month.days.forEach(({date,day})=>{const count=counts.get(taskDateKey(date.getTime()))||0,button=el('button',{class:'cal-day'+(date.toDateString()===new Date().toDateString()?' today':'')+(count?' has-tasks':''),text:String(day),'aria-label':calendarFormat(date),onclick:()=>openCalendarManager('day',date)});if(count)button.append(el('span',{class:'cal-task-dot',text:String(count)}));els.calGrid.append(button);});
-  const open=document.getElementById('calOpenFull');if(open)open.onclick=()=>openCalendarManager('year',sidebarCalendarDate);
+  month.days.forEach(({date,day})=>{
+    const key=taskDateKey(date.getTime()),count=counts.get(key)||0,names=calendarHolidayNames(date);
+    const holidayLabel=names.join(' · ');
+    const isToday=date.toDateString()===today.toDateString();
+    const button=el('button',{class:'cal-day'+(isToday?' today':'')+(count?' has-tasks':'')+(holidayLabel?' has-holiday':''),text:String(day),'aria-label':[calendarFormat(date),holidayLabel].filter(Boolean).join(' · '),onclick:()=>openCalendarManager('day',date)});
+    if(isToday)button.setAttribute('aria-current','date');
+    if(holidayLabel)button.title=holidayLabel;
+    if(count)button.append(el('span',{class:'cal-task-dot',text:String(count)}));
+    els.calGrid.append(button);
+  });
+  const open=document.getElementById('calOpenFull');if(open)open.onclick=()=>openCalendarManager('year',visibleDate);
+  const country=state.data.settings.holidayCountry;
+  if(els.widgetCalendar?.classList.contains('hidden')===false&&/^[A-Z]{2}$/.test(country||'')){
+    const years=new Set(month.days.map(({date})=>date.getFullYear()));
+    for(const year of years){
+      const key=country+'-'+year;
+      if(Array.isArray(state.data.settings.holidayCache?.[key])||sidebarHolidayRequests.has(key))continue;
+      sidebarHolidayRequests.add(key);
+      loadCalendarHolidays(country,year,false).then(data=>{if(data)renderSystemSidebar();}).catch(()=>{});
+    }
+  }
+}
+function calendarHolidayNames(date){
+  const key=`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+  const {holidayCountry,holidayRegion,holidayCache}=state.data.settings;
+  const entries=holidayCache?.[holidayCountry+'-'+date.getFullYear()];
+  return Array.isArray(entries)?entries.filter(h=>h?.date===key&&(h.global||holidayRegion&&h.counties?.includes(holidayRegion))).map(h=>h.localName||h.name).filter(Boolean):[];
 }
 function mayaLongCount(date){let days=1872000+Math.round((Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())-Date.UTC(2012,11,21))/86400000);return [144000,7200,360,20,1].map(unit=>{const value=Math.floor(days/unit);days-=value*unit;return value;}).join('.');}
 function openMayaCalendar(year=new Date().getFullYear()){
@@ -43,14 +69,18 @@ async function fetchHolidayData(path) {
   if(!response.ok)throw Error('El servicio de festividades no está disponible.');
   const data=await response.json();if(!Array.isArray(data))throw Error('Respuesta de festividades no válida.');return data;
 }
-async function loadCalendarHolidays(country,year) {
-  await calendarHolidayPermission();
+async function loadCalendarHolidays(country,year,requestPermission=true) {
+  if(requestPermission)await calendarHolidayPermission();
+  else {
+    const permissions=globalThis.chrome?.permissions||globalThis.browser?.permissions;
+    if(!await permissions?.contains({origins:['https://nagerholidays.com/*']}))return null;
+  }
   if(!/^[A-Z]{2}$/.test(country)||!Number.isInteger(year))throw Error('País o año inválido.');
   const raw=await fetchHolidayData(`Holidays/${country}/${year}`);
   const data=raw.map(h=>({...h,global:h.nationalHoliday,counties:h.subdivisionCodes,localName:h.localName||h.name}));
   const cache=state.data.settings.holidayCache||{};cache[country+'-'+year]=data.filter(h=>/^\d{4}-\d{2}-\d{2}$/.test(h.date));
   while(Object.keys(cache).length>6)delete cache[Object.keys(cache)[0]];
-  state.data.settings.holidayCache=cache;saveData();return data;
+  state.data.settings.holidayCache=cache;saveData({calendarSettings:['holidayCache']});return data;
 }
 function openHolidaySettings(year) {
   const country=el('select',{class:'form-select','aria-label':'País'}),region=el('select',{class:'form-select','aria-label':'Región'}),status=el('p',{class:'form-hint',text:'Consulta opcional a Nager.Date: solo se envían el país y el año, además de los datos de conexión habituales. No se envían tus eventos. No incluye santoral ni todos los festivos municipales.'});
@@ -60,7 +90,7 @@ function openHolidaySettings(year) {
   let data=[];
   country.onchange=async()=>{region.replaceChildren(el('option',{value:'',text:'Solo festividades nacionales'}));if(!country.value)return;try{data=await loadCalendarHolidays(country.value,year);[...new Set(data.flatMap(h=>h.counties||[]))].sort().forEach(code=>region.append(el('option',{value:code,text:code})));region.value=state.data.settings.holidayRegion||'';status.textContent='Festividades cargadas. Las regiones se identifican por su código oficial.';}catch(error){status.textContent=error.message;}};
   const load=el('button',{class:'btn secondary',text:'Consultar países disponibles',onclick:async()=>{load.disabled=true;status.textContent='Consultando países…';try{await calendarHolidayPermission();const raw=await fetchHolidayData('Countries/Available');const countries=raw.map(item=>({countryCode:item.countryCode||item.code})).filter(item=>/^[A-Z]{2}$/.test(item.countryCode));if(!countries.length)throw Error('El servicio no devolvió países válidos.');const names=new Intl.DisplayNames([getLocale()],{type:'region'});country.replaceChildren(el('option',{value:'',text:'Sin festividades'}));countries.sort((a,b)=>names.of(a.countryCode).localeCompare(names.of(b.countryCode),getLocale())).forEach(item=>country.append(el('option',{value:item.countryCode,text:names.of(item.countryCode)})));country.value=state.data.settings.holidayCountry||'';status.textContent=`${countries.length} países disponibles. Selecciona uno para cargar sus festividades.`;if(country.value)await country.onchange();}catch(error){status.textContent='No se pudo consultar: '+error.message;load.disabled=false;}}});
-  const modal=el('div',{class:'modal'});modal.append(el('div',{class:'modal-header'},[el('h2',{class:'modal-title',text:'Festividades por país'}),el('button',{class:'modal-close',text:'×','aria-label':'Cerrar',onclick:()=>openCalendarManager()})]),el('div',{class:'modal-body'},[status,load,el('label',{text:'País'}),country,el('label',{text:'Región'}),region]),el('div',{class:'modal-footer'},[el('button',{class:'btn',text:'Cancelar',onclick:()=>openCalendarManager()}),el('button',{class:'btn primary',text:'Guardar',onclick:()=>{state.data.settings.holidayCountry=country.value;state.data.settings.holidayRegion=region.value;saveData();openCalendarManager();}})]));openModal(modal);
+  const modal=el('div',{class:'modal'});modal.append(el('div',{class:'modal-header'},[el('h2',{class:'modal-title',text:'Festividades por país'}),el('button',{class:'modal-close',text:'×','aria-label':'Cerrar',onclick:()=>openCalendarManager()})]),el('div',{class:'modal-body'},[status,load,el('label',{text:'País'}),country,el('label',{text:'Región'}),region]),el('div',{class:'modal-footer'},[el('button',{class:'btn',text:'Cancelar',onclick:()=>openCalendarManager()}),el('button',{class:'btn primary',text:'Guardar',onclick:()=>{state.data.settings.holidayCountry=country.value;state.data.settings.holidayRegion=region.value;saveData({calendarSettings:['holidayCountry','holidayRegion']});renderCalendar();openCalendarManager();}})]));openModal(modal);
 }
 function calendarEventsOnly() { return tasks().filter(x=>x.kind==='calendar-event'||x.calendarTarget?.provider); }
 function openCalendarManager(initialMode, initialDate) {
@@ -104,9 +134,7 @@ function openCalendarManager(initialMode, initialDate) {
         const today=new Date();
         if(date.toDateString()===today.toDateString()){button.classList.add('today');button.setAttribute('aria-current','date');}
         if(!compact){const total=events.filter(e=>taskDateKey(e.dueAt)===taskDateKey(date.getTime())).length;if(total)button.append(el('small',{text:formatUiText('{count} eventos',{count:total})}));}
-        const iso=`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
-        const dayHolidays=state.data.settings.holidayCache?.[state.data.settings.holidayCountry+'-'+date.getFullYear()]||[];
-        const names=dayHolidays.filter(h=>h.date===iso&&(h.global||state.data.settings.holidayRegion&&h.counties?.includes(state.data.settings.holidayRegion))).map(h=>h.localName||h.name);
+        const names=calendarHolidayNames(date);
         if(names.length){button.classList.add('holiday');button.title=names.join(' · ');if(!compact)button.append(el('small',{class:'event-holiday-name',text:names.join(' · ')}));}
         days.append(button);
       }return days;
@@ -123,7 +151,7 @@ function openCalendarManager(initialMode, initialDate) {
   };
   toolbar.append(el('button',{class:'btn secondary',text:'Festividades por país',onclick:()=>openHolidaySettings(eventViewDate.getFullYear())}));
   const systemSelect=el('select',{class:'form-select event-view-select','aria-label':'Tipo de calendario'});
-  CALENDAR_SYSTEMS.forEach(([id,label])=>systemSelect.append(el('option',{value:id,text:label})));systemSelect.value=calendarSystem();systemSelect.onchange=()=>{state.data.settings.calendarSystem=systemSelect.value;saveData();renderCalendar();render();};
+  CALENDAR_SYSTEMS.forEach(([id,label])=>systemSelect.append(el('option',{value:id,text:label})));systemSelect.value=calendarSystem();systemSelect.onchange=()=>{state.data.settings.calendarSystem=systemSelect.value;saveData({calendarSettings:['calendarSystem']});renderCalendar();render();};
   toolbar.append(systemSelect,el('button',{class:'btn secondary',text:'Maya · curiosidad',onclick:()=>openMayaCalendar(eventViewDate.getFullYear())}));
   modal.append(el('div',{class:'modal-header'},[el('h2',{class:'modal-title',text:'Calendario'}),el('button',{class:'modal-close','aria-label':'Cerrar calendario',text:'×',onclick:closeModal})]),body);body.append(toolbar,area);render();openModal(modal);
 }

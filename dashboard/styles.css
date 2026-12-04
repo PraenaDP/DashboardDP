@@ -4800,6 +4800,11 @@ body.has-wallpaper .empty-title {
   background: var(--primary-glow);
 }
 
+.cal-day.has-holiday {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .cal-task-dot {
   position: absolute;
   right: 1px;

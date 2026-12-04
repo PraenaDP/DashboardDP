@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- DashboardDP remembers which built-in panels are open in the default sidebar (Calendar, Weather, and Player) when you open a new tab. The sidebar calendar highlights today and marks holidays for the saved country and region.
+
 ## 1.11.6 - December 2, 2026
 
 - Restored drag and drop on the Dashboard home page. Drop a pinned bookmark onto a group to move it there, or onto a workspace to add it without removing it from its group. Works in Icons, List, and Cards, including when sorted by name.

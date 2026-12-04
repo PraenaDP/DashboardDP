@@ -21,17 +21,39 @@ function calendarMonthFor(date){return calendarYearModel(date).months.find(month
 function shiftCalendarDate(date,amount,unit){const model=calendarYearModel(date),month=calendarMonthFor(date);return unit==='year'?calendarDayAfter(amount>0?model.end:model.start,amount>0?1:-1):calendarDayAfter(amount>0?month.days[month.days.length-1].date:month.start,amount>0?1:-1);}
 function renderSystemSidebar(){
   const today=new Date(), visibleDate=sidebarCalendarDate||today;
+  if(els.tooltip?.querySelector('.calendar-day-tooltip'))hideTooltip();
   const month=calendarMonthFor(visibleDate);els.calTitle.textContent=month.label;els.calGrid.replaceChildren();
   for(let i=0;i<7;i++)els.calGrid.append(el('div',{class:'cal-dow',text:new Date(2024,0,1+i).toLocaleDateString(getLocale(),{weekday:'short'}).slice(0,2)}));
   for(let i=0;i<(month.start.getDay()+6)%7;i++)els.calGrid.append(el('span'));
-  const counts=new Map();calendarEventsOnly().forEach(event=>{const key=taskDateKey(event.dueAt);counts.set(key,(counts.get(key)||0)+1);});
+  const eventsByDay=new Map();
+  for(const event of calendarEventsOnly()){
+    const key=taskDateKey(event.dueAt);
+    if(!eventsByDay.has(key))eventsByDay.set(key,[]);
+    eventsByDay.get(key).push(event);
+  }
   month.days.forEach(({date,day})=>{
-    const key=taskDateKey(date.getTime()),count=counts.get(key)||0,names=calendarHolidayNames(date);
-    const holidayLabel=names.join(' · ');
+    const events=eventsByDay.get(taskDateKey(date.getTime()))||[],count=events.length,names=calendarHolidayNames(date);
+    const label=calendarFormat(date),english=getLanguage()==='en';
+    const details=[
+      ...names.map(name=>`${english?'Holiday':'Festivo'}: ${name}`),
+      ...events.map(event=>`${english?'Event':'Evento'}: ${event.title|| (english?'Untitled':'Sin título')}`)
+    ];
     const isToday=date.toDateString()===today.toDateString();
-    const button=el('button',{class:'cal-day'+(isToday?' today':'')+(count?' has-tasks':'')+(holidayLabel?' has-holiday':''),text:String(day),'aria-label':[calendarFormat(date),holidayLabel].filter(Boolean).join(' · '),onclick:()=>openCalendarManager('day',date)});
+    const button=el('button',{class:'cal-day'+(isToday?' today':'')+(count?' has-tasks':'')+(names.length?' has-holiday':''),text:String(day),'aria-label':[label,...details].join(' · '),onclick:()=>{if(details.length)hideTooltip();openCalendarManager('day',date);}});
     if(isToday)button.setAttribute('aria-current','date');
-    if(holidayLabel)button.title=holidayLabel;
+    if(details.length){
+      const show=()=>{
+        const rect=button.getBoundingClientRect();
+        els.tooltip.replaceChildren(el('strong',{text:label}),el('span',{class:'calendar-day-tooltip',text:details.join('\n')}));
+        els.tooltip.classList.add('visible');
+        positionTooltip(rect.left+rect.width/2,rect.bottom);
+      };
+      button.addEventListener('mouseenter',show);
+      button.addEventListener('mouseleave',hideTooltip);
+      button.addEventListener('focus',show);
+      button.addEventListener('blur',hideTooltip);
+      button.addEventListener('keydown',event=>{if(event.key==='Escape')hideTooltip();});
+    }
     if(count)button.append(el('span',{class:'cal-task-dot',text:String(count)}));
     els.calGrid.append(button);
   });

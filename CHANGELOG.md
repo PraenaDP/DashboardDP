@@ -3,6 +3,7 @@
 ## Unreleased
 
 - DashboardDP remembers which built-in panels are open in the default sidebar (Calendar, Weather, and Player) when you open a new tab. The sidebar calendar highlights today and marks holidays for the saved country and region.
+- Hover over or focus a marked day in the sidebar calendar to see the names of its holidays and events.
 
 ## 1.11.6 - December 2, 2026
 

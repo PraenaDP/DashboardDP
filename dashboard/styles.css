@@ -4805,6 +4805,12 @@ body.has-wallpaper .empty-title {
   text-underline-offset: 3px;
 }
 
+.tooltip .calendar-day-tooltip {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  font-family: inherit;
+}
+
 .cal-task-dot {
   position: absolute;
   right: 1px;
